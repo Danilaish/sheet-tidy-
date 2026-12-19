@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SheetTidy — Free Shopify CSV Cleaner & Validator (100% In-Browser)</title>
+  <meta name="description" content="Clean messy supplier CSVs into ready-to-upload Shopify product imports in seconds. Auto-map columns, fix prices and handles, catch duplicate SKUs, and export cleanly—100% in your browser with zero uploads." />
+  <meta name="keywords" content="Shopify CSV cleaner, Shopify CSV validator, fix Shopify CSV import errors, supplier CSV to Shopify converter, duplicate SKU checker" />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#059669" />
+
+  <!-- Open Graph / Social Share Preview -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="SheetTidy" />
+  <meta property="og:title" content="SheetTidy — Turn Messy Supplier CSVs Into Clean Shopify Imports" />
+  <meta property="og:description" content="Free, no-signup browser tool to map supplier columns, auto-fix prices & handles, flag duplicate SKUs, and export clean Shopify CSV files. Your data never leaves your computer." />
+
+  <!-- Twitter / X Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="SheetTidy — Free Shopify CSV Cleaner & Validator" />
+  <meta name="twitter:description" content="Fix broken Shopify product CSVs in seconds. 100% local in your browser—no login, zero file uploads." />
+
+  <!-- Structured Data for Google Search -->
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "SheetTidy",
+      "description": "Free browser-based Shopify CSV cleaner and validator that maps supplier columns, fixes formatting issues, and highlights import errors locally.",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Any",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      }
+    }
+  </script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    .table-scroll::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .table-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .drop-active {
+      border-color: #059669 !important;
+      background-color: #ecfdf5 !important;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
+
+  <!-- Top Navigation Bar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center text-white shrink-0 shadow-sm">
+          <i data-lucide="sparkles" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-slate-900 tracking-tight text-base sm:text-lg truncate">SheetTidy</span>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              Shopify CSV
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-500 hidden sm:block leading-none">100% browser-side · Your supplier data never leaves this device</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="openTemplatesBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors">
+          <i data-lucide="bookmark" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Templates</span>
+          <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">PRO</span>
+        </button>
+        <button id="resetTopBtn" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          <span>New File</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+
+    <!-- Step 1: Upload / Dropzone -->
+    <section id="uploadSection" class="animate-in">
+      <div class="text-center max-w-2xl mx-auto mb-6">
+        <h1 class="text-2xl sm:text-4xl font-bold tracking-tight text-slate-900">
+          Turn messy supplier CSVs into clean Shopify imports in seconds
+        </h1>
+        <p class="mt-3 text-sm sm:text-base text-slate-600">
+          Drop any broken product spreadsheet. Map columns, auto-fix prices & handles, catch duplicate SKUs, and export a ready-to-upload Shopify CSV—no signup required.
+        </p>
+      </div>
+
+      <div id="dropZone" class="bg-white border-2 border-dashed border-slate-300 rounded-2xl p-8 sm:p-12 text-center transition-all cursor-pointer hover:border-emerald-400 hover:bg-emerald-50/30 shadow-sm max-w-3xl mx-auto">
+        <input id="fileInput" type="file" accept=".csv,text/csv" class="hidden" />
+        <div class="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-4 border border-emerald-100">
+          <i data-lucide="upload-cloud" class="w-7 h-7"></i>
+        </div>
+        <h2 class="text-lg font-semibold text-slate-900">Drag & drop your supplier CSV here</h2>
+        <p class="text-sm text-slate-500 mt-1">Supports any delimiter (comma or semicolon) · Free tier cleans up to 100 rows instantly</p>
+
+        <div class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+          <button id="browseBtn" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 text-white font-semibold text-sm hover:bg-emerald-700 shadow-sm transition-colors">
+            <i data-lucide="folder-open" class="w-4 h-4"></i>
+            Choose CSV File
+          </button>
+          <button id="loadSampleBtn" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-white text-slate-800 font-semibold text-sm border border-slate-300 hover:bg-slate-50 hover:border-slate-400 shadow-sm transition-colors">
+            <i data-lucide="flask-conical" class="w-4 h-4 text-emerald-600"></i>
+            Load Messy Sample CSV
+          </button>
+        </div>
+
+        <p class="mt-5 text-xs text-slate-400 flex items-center justify-center gap-1.5">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-500"></i>
+          Files are parsed locally in JavaScript. Nothing is uploaded to any server.
+        </p>
+      </div>
+    </section>
+
+    <!-- Workspace (Shown after CSV is loaded) -->
+    <div id="workspaceSection" class="hidden space-y-6 animate-in">
+
+      <!-- File Banner & Export Bar -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 border border-emerald-200">
+            <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 id="fileNameDisplay" class="font-semibold text-slate-900 truncate text-sm sm:text-base">sample-supplier.csv</h2>
+              <span id="rowCapBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600">12 rows</span>
+            </div>
+            <p id="fileMetaDisplay" class="text-xs text-slate-500 mt-0.5">Detected 9 columns · Auto-mapped 8 to Shopify fields</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="copyCsvBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 transition-colors">
+            <i data-lucide="copy" class="w-4 h-4"></i>
+            Copy CSV
+          </button>
+          <button id="exportCsvBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition-colors">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            Download Shopify CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+          <p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Total Rows</p>
+          <p id="statTotal" class="text-2xl sm:text-3xl font-bold text-slate-900 mt-1">0</p>
+          <p class="text-xs text-slate-500 mt-1">Products parsed</p>
+        </div>
+        <div class="bg-white border border-emerald-200 rounded-2xl p-4 shadow-sm">
+          <p class="text-xs font-medium text-emerald-700 uppercase tracking-wide">Clean & Ready</p>
+          <p id="statClean" class="text-2xl sm:text-3xl font-bold text-emerald-600 mt-1">0</p>
+          <p class="text-xs text-slate-500 mt-1">Zero import errors</p>
+        </div>
+        <div class="bg-white border border-rose-200 rounded-2xl p-4 shadow-sm">
+          <p class="text-xs font-medium text-rose-700 uppercase tracking-wide">Rows w/ Errors</p>
+          <p id="statErrors" class="text-2xl sm:text-3xl font-bold text-rose-600 mt-1">0</p>
+          <p class="text-xs text-slate-500 mt-1">Click cells to fix inline</p>
+        </div>
+        <div class="bg-white border border-sky-200 rounded-2xl p-4 shadow-sm">
+          <p class="text-xs font-medium text-sky-700 uppercase tracking-wide">Auto-Fixed Cells</p>
+          <p id="statFixed" class="text-2xl sm:text-3xl font-bold text-sky-600 mt-1">0</p>
+          <p class="text-xs text-slate-500 mt-1">Cleaned automatically</p>
+        </div>
+      </div>
+
+      <!-- Column Mapping & Auto-Clean Controls -->
+      <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+
+        <!-- Column Mapping -->
+        <div class="xl:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="font-semibold text-slate-900 flex items-center gap-2 text-base">
+                <i data-lucide="arrow-left-right" class="w-4 h-4 text-emerald-600"></i>
+                Map Columns to Shopify Format
+              </h3>
+              <p class="text-xs text-slate-500 mt-0.5">Match your supplier's headers to Shopify's official Product CSV fields.</p>
+            </div>
+            <button id="saveTemplateBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 hover:bg-amber-100 transition-colors shrink-0">
+              <i data-lucide="save" class="w-3.5 h-3.5"></i>
+              Save Mapping
+            </button>
+          </div>
+          <div id="mappingGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Auto-Cleaning Rules -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+          <div>
+            <h3 class="font-semibold text-slate-900 flex items-center gap-2 text-base mb-1">
+              <i data-lucide="wand-2" class="w-4 h-4 text-emerald-600"></i>
+              Auto-Cleaning Rules
+            </h3>
+            <p class="text-xs text-slate-500 mb-4">Toggle rules to clean your entire file live.</p>
+
+            <div class="space-y-2.5 text-sm">
+              <label class="flex items-start gap-2.5 cursor-pointer select-none">
+                <input id="optTrim" type="checkbox" checked class="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+                <span>
+                  <span class="font-medium text-slate-800 block leading-tight">Trim whitespace & junk</span>
+                  <span class="text-xs text-slate-500">Fix double spaces, stray tabs, and smart quotes</span>
+                </span>
+              </label>
+
+              <label class="flex items-start gap-2.5 cursor-pointer select-none">
+                <input id="optHandle" type="checkbox" checked class="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+                <span>
+                  <span class="font-medium text-slate-800 block leading-tight">Auto-generate URL Handle</span>
+                  <span class="text-xs text-slate-500">Create clean lowercase-hyphen slugs from Title</span>
+                </span>
+              </label>
+
+              <label class="flex items-start gap-2.5 cursor-pointer select-none">
+                <input id="optPrice" type="checkbox" checked class="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+                <span>
+                  <span class="font-medium text-slate-800 block leading-tight">Normalize prices</span>
+                  <span class="text-xs text-slate-500">Strip $, €, £, USD & convert comma decimals</span>
+                </span>
+              </label>
+
+              <label class="flex items-start gap-2.5 cursor-pointer select-none">
+                <input id="optHtml" type="checkbox" checked class="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+                <span>
+                  <span class="font-medium text-slate-800 block leading-tight">Strip broken HTML tags</span>
+                  <span class="text-xs text-slate-500">Remove inline styles, scripts & empty tags</span>
+                </span>
+              </label>
+
+              <label class="flex items-start gap-2.5 cursor-pointer select-none">
+                <input id="optTitleCase" type="checkbox" class="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+                <span>
+                  <span class="font-medium text-slate-800 block leading-tight">Fix ALL-CAPS titles</span>
+                  <span class="text-xs text-slate-500">Convert shouting titles into clean Title Case</span>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Pricing Markup Helper -->
+          <div class="mt-5 pt-4 border-t border-slate-100">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold text-slate-700 uppercase tracking-wide">Price Markup</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">BONUS</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <div class="relative flex-1">
+                <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-semibold">×</span>
+                <input id="markupMultiplier" type="number" step="0.1" min="0.1" value="1" class="w-full pl-6 pr-2 py-1.5 text-sm rounded-lg border border-slate-300 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none" />
+              </div>
+              <button type="button" data-markup="1.5" class="markup-preset px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors">1.5×</button>
+              <button type="button" data-markup="2" class="markup-preset px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors">2×</button>
+              <button type="button" data-markup="2.5" class="markup-preset px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors">2.5×</button>
+            </div>
+            <label class="flex items-center gap-2 mt-2.5 text-xs text-slate-600 cursor-pointer select-none">
+              <input id="optRound99" type="checkbox" class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+              <span>Round exported prices to <strong>.99</strong></span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Data Preview & Inline Error Editor -->
+      <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <!-- Toolbar -->
+        <div class="p-4 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-1.5" role="tablist">
+            <button type="button" data-filter="all" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white transition-colors">
+              All (<span id="countAll">0</span>)
+            </button>
+            <button type="button" data-filter="errors" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-rose-50 hover:text-rose-700 transition-colors">
+              Errors (<span id="countErrors">0</span>)
+            </button>
+            <button type="button" data-filter="warnings" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-amber-50 hover:text-amber-700 transition-colors">
+              Warnings (<span id="countWarnings">0</span>)
+            </button>
+            <button type="button" data-filter="clean" class="filter-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition-colors">
+              Clean (<span id="countClean">0</span>)
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+              <input id="searchInput" type="text" placeholder="Search title or SKU..." class="pl-8 pr-3 py-1.5 rounded-lg text-xs sm:text-sm border border-slate-300 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none w-44 sm:w-56" />
+            </div>
+            <div class="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-100">
+              <button id="viewCleanedBtn" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-sm">Cleaned</button>
+              <button id="viewRawBtn" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900">Original</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Legend -->
+        <div class="px-4 py-2 bg-slate-50 border-b border-slate-100 flex flex-wrap items-center gap-x-5 gap-y-1 text-[11px] text-slate-600">
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-rose-200 border border-rose-400"></span> Error (blocks Shopify import)</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-amber-200 border border-amber-400"></span> Warning (review recommended)</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-200 border border-emerald-400"></span> Auto-cleaned value</span>
+          <span class="text-slate-400 sm:ml-auto">Tip: Click any cell in <strong>Cleaned</strong> view to edit it directly.</span>
+        </div>
+
+        <!-- Table Container -->
+        <div class="overflow-x-auto table-scroll max-h-[520px]">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead id="tableHead" class="bg-slate-50 sticky top-0 z-10 border-b border-slate-200 text-slate-600 uppercase tracking-wider text-[10px]">
+              <!-- Populated by JS -->
+            </thead>
+            <tbody id="tableBody" class="divide-y divide-slate-100">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <div id="emptyFilterState" class="hidden py-10 text-center text-sm text-slate-500">
+          No rows match this filter or search query.
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 bg-white mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+      <div class="flex items-center gap-2">
+        <span class="font-semibold text-slate-800">SheetTidy</span>
+        <span>·</span>
+        <span>100% client-side Shopify CSV cleaner</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <button id="openFeedbackBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 transition-colors">
+          <i data-lucide="message-square-heart" class="w-3.5 h-3.5"></i>
+          Send Feedback / Request a Feature
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Feedback Modal -->
+  <div id="feedbackModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6 animate-in">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="font-bold text-slate-900 text-base">Send Feedback</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Hit a weird CSV format or want a feature? Let us know.</p>
+        </div>
+        <button id="closeFeedbackBtn" type="button" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="mt-4 space-y-3">
+        <div>
+          <label for="feedbackType" class="block text-xs font-semibold text-slate-700 mb-1">Topic</label>
+          <select id="feedbackType" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none">
+            <option value="Feature request">Feature request</option>
+            <option value="Broken CSV format">Broken CSV format</option>
+            <option value="Bug report">Bug report</option>
+            <option value="Early access / Pro">Interested in Pro ($29/mo)</option>
+          </select>
+        </div>
+        <div>
+          <label for="feedbackMessage" class="block text-xs font-semibold text-slate-700 mb-1">Message</label>
+          <textarea id="feedbackMessage" rows="3" placeholder="Tell us what broke or what would save you the most time..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none resize-none"></textarea>
+        </div>
+        <div class="flex items-center gap-2 pt-1">
+          <button id="sendFeedbackEmailBtn" type="button" class="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 transition-colors">
+            <i data-lucide="mail" class="w-4 h-4"></i>
+            Send via Email
+          </button>
+          <button id="copyFeedbackBtn" type="button" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-medium hover:bg-slate-200 transition-colors">
+            <i data-lucide="copy" class="w-4 h-4"></i>
+            Copy
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Save Template / Pro Modal -->
+  <div id="proModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6 animate-in">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-200">
+            <i data-lucide="bookmark-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-slate-900 text-base">Saved Supplier Templates</h3>
+            <p class="text-xs text-slate-500">Demo preview of the $29/mo Pro feature</p>
+          </div>
+        </div>
+        <button id="closeModalBtn" type="button" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="mt-4 space-y-3">
+        <div class="flex gap-2">
+          <input id="templateNameInput" type="text" placeholder="e.g. AliExpress Winter Jackets" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none" />
+          <button id="confirmSaveTemplateBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 transition-colors shrink-0">
+            Save
+          </button>
+        </div>
+
+        <div class="pt-2">
+          <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-2">Saved in this browser</p>
+          <div id="savedTemplatesList" class="space-y-2 max-h-48 overflow-y-auto">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <div class="mt-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+          <strong>Production SaaS Note:</strong> In the live app, saving unlimited templates, batch cleaning 10+ files, and exporting &gt;100 rows unlocks at <strong>$29/month</strong> via Dodo Payments.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900 text-white text-sm font-medium shadow-lg animate-in">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+    <span id="toastMessage">Done!</span>
+  </div>
+
+  <script>
+    // --- Shopify Target Schema ---
+    const SHOPIFY_FIELDS = [
+      { key: 'handle', label: 'Handle', shopifyHeader: 'Handle', required: false, hint: 'URL slug (auto-generated)' },
+      { key: 'title', label: 'Title', shopifyHeader: 'Title', required: true, hint: 'Product name' },
+      { key: 'body', label: 'Body (HTML)', shopifyHeader: 'Body (HTML)', required: false, hint: 'Description' },
+      { key: 'vendor', label: 'Vendor', shopifyHeader: 'Vendor', required: false, hint: 'Brand or supplier' },
+      { key: 'type', label: 'Type', shopifyHeader: 'Type', required: false, hint: 'Product category' },
+      { key: 'tags', label: 'Tags', shopifyHeader: 'Tags', required: false, hint: 'Comma-separated' },
+      { key: 'sku', label: 'Variant SKU', shopifyHeader: 'Variant SKU', required: false, hint: 'Unique code' },
+      { key: 'qty', label: 'Variant Inventory Qty', shopifyHeader: 'Variant Inventory Qty', required: false, hint: 'Whole number' },
+      { key: 'price', label: 'Variant Price', shopifyHeader: 'Variant Price', required: true, hint: 'Numeric price' },
+      { key: 'image', label: 'Image Src', shopifyHeader: 'Image Src', required: false, hint: 'HTTPS image URL' },
+      { key: 'status', label: 'Status', shopifyHeader: 'Status', required: false, hint: 'active / draft' }
+    ];
+
+    const HEADER_ALIASES = {
+      handle: ['handle', 'slug', 'url', 'url slug', 'product handle'],
+      title: ['title', 'product name', 'item name', 'name', 'product title', 'product'],
+      body: ['body', 'body (html)', 'description', 'desc', 'details', 'product description'],
+      vendor: ['vendor', 'brand', 'supplier', 'manufacturer', 'make'],
+      type: ['type', 'category', 'product type', 'department', 'group'],
+      tags: ['tags', 'keywords', 'labels'],
+      sku: ['sku', 'variant sku', 'sku code', 'item code', 'code', 'barcode', 'part number'],
+      qty: ['qty', 'quantity', 'stock', 'inventory', 'variant inventory qty', 'in stock', 'count'],
+      price: ['price', 'variant price', 'cost', 'unit price', 'retail price', 'amount', 'msrp'],
+      image: ['image', 'image src', 'image url', 'image link', 'photo', 'picture', 'img', 'thumbnail'],
+      status: ['status', 'state', 'active', 'published']
+    };
+
+    // Realistic messy supplier CSV sample
+    const SAMPLE_CSV = `Item Name;URL Slug;Supplier;Cat;SKU Code;Unit Price;In Stock;Description;Image Link;Product Status
+"  MINIMALIST  LEATHER  WALLET  ";"";"NordicCraft Co.";"Accessories";"NC-WAL-001";"$34.99 USD";"42";"<div style='color:red'>Genuine <b>full-grain</b> leather wallet with RFID blocking.</div>";"https://images.nordiccraft.example/wallet.jpg";"ACTIVE"
+"ceramic pour-over coffee dripper";"ceramic-pour-over";"BeanLab";"Kitchen";"BL-COF-010";"EUR 28,50";"18";"Hand-glazed stoneware dripper for 1-2 cups.   ";"https://images.beanlab.example/dripper.jpg";"active"
+"";"missing-title-item";"UrbanGear";"Apparel";"UG-TEE-099";"$19.00";"100";"Classic cotton crewneck tee.";"https://images.urbangear.example/tee.jpg";"active"
+"WIRELESS EARBUDS PRO   GEN 2";"";"SoundPulse";"Electronics";"SP-EAR-200";"£49.95";"15";"<div style='margin:99px'><font color='red'>Active noise cancelling earbuds</font></div> with 24h battery.";"http://images.soundpulse.example/earbuds.jpg";"live"
+"Bamboo Desk Organizer Tray";"bamboo tray!!";"EcoDesk";"Office";"NC-WAL-001";"24.00";"30";"Sustainable bamboo tray with 5 compartments.";"https://images.ecodesk.example/tray.jpg";"active"
+"Stainless Insulated Tumbler 20oz";"";"HydroPeak";"Drinkware";"HP-TUM-500";"FREE";"0";"Keeps drinks cold for 24 hours.";"not-a-valid-url";"draft"
+"Linen Throw Pillow Cover 18x18";"";"NordicCraft Co.";"Home";"NC-PIL-018";"$ 16.50";"75";"Soft washed linen cover, hidden zipper.  ";"https://images.nordiccraft.example/pillow.jpg";"active"
+"Ergonomic Wrist Rest Pad";"";"EcoDesk";"Office";"ED-WRI-301";"12.9";"200";"<p style='font-size:99px'>Memory foam wrist support for keyboards.</p>";"";"active"
+"SOLAR CAMPING LANTERN  ";"solar lantern & light";"PeakTrail";"Outdoors";"PT-LAN-777";"$29,99";"-4";"Foldable USB-C rechargeable lantern.";"https://images.peaktrail.example/lantern.jpg";"published"
+"Canvas Weekender Duffel Bag";"";"UrbanGear";"Travel";"";"89.00";"9";"Heavyweight waxed canvas with brass zippers.";"https://images.urbangear.example/duffel.jpg";"active"
+"Reusable Beeswax Food Wraps (Set of 3)";"";"EcoDesk";"Kitchen";"ED-WRP-112";"$14.25";"64";"Eco-friendly alternative to plastic wrap.";"https://images.ecodesk.example/wraps.jpg";"active"
+"Weighted Sleep Mask - Charcoal";"";"NordicCraft Co.";"Wellness";"NC-MSK-008";"22.50";"55";"Breathable cotton weighted mask for deep sleep.";"https://images.nordiccraft.example/mask.jpg";"active"`;
+
+    // --- App State ---
+    let state = {
+      fileName: '',
+      rawHeaders: [],
+      rawRows: [],        // Array of objects keyed by rawHeaders
+      mapping: {},        // { shopifyKey: rawHeaderName or '' }
+      manualOverrides: {}, // { rowIndex: { shopifyKey: editedValue } }
+      processedRows: [],  // Evaluated rows with cleaned values, issues, fixedFlags
+      filter: 'all',
+      search: '',
+      viewMode: 'cleaned'
+    };
+
+    const STORAGE_KEY = 'sheettidy_templates_v1';
+
+    // --- Utility: RFC 4180 CSV Parser (supports , ; and tabs) ---
+    function detectDelimiter(text) {
+      const firstLine = text.split(/\r?\n/)[0] || '';
+      const counts = {
+        ',': (firstLine.match(/,/g) || []).length,
+        ';': (firstLine.match(/;/g) || []).length,
+        '\t': (firstLine.match(/\t/g) || []).length
+      };
+      return Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0] || ',';
+    }
+
+    function parseCSV(text) {
+      const cleanText = text.replace(/^\uFEFF/, '');
+      const delimiter = detectDelimiter(cleanText);
+      const rows = [];
+      let currentRow = [];
+      let currentField = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < cleanText.length; i++) {
+        const ch = cleanText[i];
+        const next = cleanText[i + 1];
+
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            currentField += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            currentField += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === delimiter) {
+            currentRow.push(currentField);
+            currentField = '';
+          } else if (ch === '\r' && next === '\n') {
+            currentRow.push(currentField);
+            rows.push(currentRow);
+            currentRow = [];
+            currentField = '';
+            i++;
+          } else if (ch === '\n' || ch === '\r') {
+            currentRow.push(currentField);
+            rows.push(currentRow);
+            currentRow = [];
+            currentField = '';
+          } else {
+            currentField += ch;
+          }
+        }
+      }
+      if (currentField.length > 0 || currentRow.length > 0) {
+        currentRow.push(currentField);
+        rows.push(currentRow);
+      }
+
+      const nonEmpty = rows.filter(r => r.some(cell => cell.trim() !== ''));
+      if (nonEmpty.length === 0) return { headers: [], data: [], delimiter };
+
+      const headers = nonEmpty[0].map((h, idx) => h.trim() || `Column ${idx + 1}`);
+      const data = nonEmpty.slice(1).map(r => {
+        const obj = {};
+        headers.forEach((h, idx) => {
+          obj[h] = r[idx] !== undefined ? r[idx] : '';
+        });
+        return obj;
+      });
+      return { headers, data, delimiter };
+    }
+
+    function escapeCsvCell(val) {
+      const str = String(val ?? '');
+      if (/[",\n\r]/.test(str)) {
+        return '"' + str.replace(/"/g, '""') + '"';
+      }
+      return str;
+    }
+
+    function slugify(str) {
+      return String(str || '')
+        .toLowerCase()
+        .normalize('NFKD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 100);
+    }
+
+    function toTitleCaseIfShouting(str) {
+      const letters = str.replace(/[^a-zA-Z]/g, '');
+      if (letters.length < 4) return str;
+      const upperRatio = (str.replace(/[^A-Z]/g, '').length) / letters.length;
+      if (upperRatio > 0.72) {
+        return str.toLowerCase().replace(/\b([a-z])/g, m => m.toUpperCase());
+      }
+      return str;
+    }
+
+    function stripBrokenHtml(str) {
+      return String(str || '')
+        .replace(/<script[\s\S]*?<\/script>/gi, '')
+        .replace(/<style[\s\S]*?<\/style>/gi, '')
+        .replace(/\sstyle\s*=\s*(['"])[\s\S]*?\1/gi, '')
+        .replace(/\sclass\s*=\s*(['"])[\s\S]*?\1/gi, '')
+        .replace(/<(\/?)(div|span|font)[^>]*>/gi, '')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+    }
+
+    function normalizePrice(raw, multiplier, round99) {
+      const original = String(raw ?? '').trim();
+      if (!original) return { value: '', valid: false, reason: 'Missing price' };
+      let cleaned = original
+        .replace(/USD|EUR|GBP|CAD|AUD|UGX|[$€£¥]/gi, '')
+        .replace(/\s+/g, '')
+        .trim();
+
+      // Convert European comma decimals like 28,50 -> 28.50
+      if (/^\d+,\d{1,2}$/.test(cleaned)) {
+        cleaned = cleaned.replace(',', '.');
+      } else if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(cleaned)) {
+        cleaned = cleaned.replace(/,/g, '');
+      } else if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(cleaned)) {
+        cleaned = cleaned.replace(/\./g, '').replace(',', '.');
+      }
+
+      if (!/^-?\d+(\.\d+)?$/.test(cleaned)) {
+        return { value: original, valid: false, reason: `Invalid price "${original}"` };
+      }
+
+      let num = parseFloat(cleaned);
+      if (multiplier && multiplier !== 1 && num > 0) {
+        num = num * multiplier;
+      }
+      if (round99 && num > 0) {
+        num = Math.floor(num) + 0.99;
+      }
+      return { value: num.toFixed(2), valid: num >= 0, reason: num < 0 ? 'Price cannot be negative' : '' };
+    }
+
+    function autoMapHeaders(headers) {
+      const map = {};
+      const used = new Set();
+      SHOPIFY_FIELDS.forEach(field => {
+        const aliases = HEADER_ALIASES[field.key] || [];
+        let matched = '';
+        for (const h of headers) {
+          const norm = h.toLowerCase().replace(/[_-]/g, ' ').trim();
+          if (aliases.includes(norm) && !used.has(h)) {
+            matched = h;
+            used.add(h);
+            break;
+          }
+        }
+        map[field.key] = matched;
+      });
+      return map;
+    }
+
+    function getCleanOptions() {
+      return {
+        trim: document.getElementById('optTrim').checked,
+        handle: document.getElementById('optHandle').checked,
+        price: document.getElementById('optPrice').checked,
+        html: document.getElementById('optHtml').checked,
+        titleCase: document.getElementById('optTitleCase').checked,
+        multiplier: parseFloat(document.getElementById('markupMultiplier').value) || 1,
+        round99: document.getElementById('optRound99').checked
+      };
+    }
+
+    // --- Core Processing Engine ---
+    function processData() {
+      const opts = getCleanOptions();
+      const skuCounts = {};
+
+      // First pass: clean each cell
+      const tempRows = state.rawRows.map((rawRow, idx) => {
+        const overrides = state.manualOverrides[idx] || {};
+        const cleaned = {};
+        const rawMapped = {};
+        const fixed = {};
+        const issues = {}; // key -> { level: 'error'|'warning', msg: string }
+
+        SHOPIFY_FIELDS.forEach(f => {
+          const srcHeader = state.mapping[f.key];
+          const rawVal = srcHeader ? String(rawRow[srcHeader] ?? '') : '';
+          rawMapped[f.key] = rawVal;
+
+          let val = overrides[f.key] !== undefined ? overrides[f.key] : rawVal;
+          const wasManuallyEdited = overrides[f.key] !== undefined;
+
+          if (!wasManuallyEdited) {
+            if (opts.trim) {
+              val = val
+                .replace(/[\u2018\u2019]/g, "'")
+                .replace(/[\u201C\u201D]/g, '"')
+                .replace(/\s+/g, ' ')
+                .trim();
+            }
+
+            if (f.key === 'title' && opts.titleCase && val) {
+              val = toTitleCaseIfShouting(val);
+            }
+
+            if (f.key === 'body' && opts.html && val) {
+              val = stripBrokenHtml(val);
+            }
+
+            if (f.key === 'price' && opts.price && val) {
+              const res = normalizePrice(val, opts.multiplier, opts.round99);
+              val = res.value;
+            }
+
+            if (f.key === 'status' && val) {
+              const low = val.toLowerCase();
+              if (['live', 'published', 'enabled', 'active'].includes(low)) val = 'active';
+              else if (['draft', 'hidden', 'inactive', 'paused'].includes(low)) val = 'draft';
+              else if (['archived', 'deleted'].includes(low)) val = 'archived';
+            }
+
+            if (f.key === 'qty' && val) {
+              const qNum = parseInt(val.replace(/[^\d-]/g, ''), 10);
+              if (!isNaN(qNum) && qNum < 0) {
+                val = '0';
+              } else if (!isNaN(qNum)) {
+                val = String(qNum);
+              }
+            }
+          }
+
+          cleaned[f.key] = val;
+          if (!wasManuallyEdited && val !== rawVal && f.key !== 'handle') {
+            fixed[f.key] = true;
+          }
+        });
+
+        // Handle generation (depends on title)
+        const handleOverridden = overrides.handle !== undefined;
+        if (!handleOverridden && opts.handle) {
+          const base = cleaned.handle || cleaned.title;
+          const slug = slugify(base);
+          if (slug && slug !== rawMapped.handle) {
+            cleaned.handle = slug;
+            fixed.handle = true;
+          }
+        }
+
+        // Count SKUs for duplicate detection
+        const skuVal = cleaned.sku.trim().toLowerCase();
+        if (skuVal) {
+          skuCounts[skuVal] = (skuCounts[skuVal] || 0) + 1;
+        }
+
+        return { idx, cleaned, rawMapped, fixed, issues };
+      });
+
+      // Second pass: validation
+      let totalFixed = 0;
+      let cleanRows = 0;
+      let errorRows = 0;
+      let warningRows = 0;
+
+      tempRows.forEach(row => {
+        const c = row.cleaned;
+        const iss = row.issues;
+
+        // Title required
+        if (!c.title.trim()) {
+          iss.title = { level: 'error', msg: 'Required: Title is missing' };
+        }
+
+        // Price required & numeric
+        if (!c.price.trim()) {
+          iss.price = { level: 'error', msg: 'Required: Price is missing' };
+        } else if (!/^\d+(\.\d{1,2})?$/.test(c.price.trim())) {
+          iss.price = { level: 'error', msg: 'Price must be a valid positive number (e.g. 29.99)' };
+        } else if (parseFloat(c.price) === 0) {
+          iss.price = { level: 'warning', msg: 'Price is $0.00 — double check' };
+        }
+
+        // Duplicate SKU check
+        const skuLow = c.sku.trim().toLowerCase();
+        if (!skuLow) {
+          iss.sku = { level: 'warning', msg: 'Missing SKU (recommended for inventory)' };
+        } else if (skuCounts[skuLow] > 1) {
+          iss.sku = { level: 'error', msg: `Duplicate SKU "${c.sku}" appears ${skuCounts[skuLow]} times` };
+        }
+
+        // Image URL check
+        if (!c.image.trim()) {
+          iss.image = { level: 'warning', msg: 'No image URL provided' };
+        } else if (!/^https?:\/\/\S+\.\S+/i.test(c.image.trim())) {
+          iss.image = { level: 'error', msg: 'Invalid image URL' };
+        } else if (c.image.trim().startsWith('http://')) {
+          iss.image = { level: 'warning', msg: 'Insecure http:// image (prefer https://)' };
+        }
+
+        // Status check
+        if (c.status && !['active', 'draft', 'archived'].includes(c.status)) {
+          iss.status = { level: 'warning', msg: 'Should be active, draft, or archived' };
+        }
+
+        const levels = Object.values(iss).map(x => x.level);
+        row.hasError = levels.includes('error');
+        row.hasWarning = levels.includes('warning');
+        row.isClean = !row.hasError;
+
+        if (row.hasError) errorRows++;
+        else cleanRows++;
+        if (row.hasWarning) warningRows++;
+
+        totalFixed += Object.keys(row.fixed).length;
+      });
+
+      state.processedRows = tempRows;
+
+      // Update KPIs
+      document.getElementById('statTotal').textContent = tempRows.length;
+      document.getElementById('statClean').textContent = cleanRows;
+      document.getElementById('statErrors').textContent = errorRows;
+      document.getElementById('statFixed').textContent = totalFixed;
+
+      document.getElementById('countAll').textContent = tempRows.length;
+      document.getElementById('countErrors').textContent = errorRows;
+      document.getElementById('countWarnings').textContent = warningRows;
+      document.getElementById('countClean').textContent = cleanRows;
+
+      const mappedCount = Object.values(state.mapping).filter(Boolean).length;
+      document.getElementById('fileMetaDisplay').textContent =
+        `Detected ${state.rawHeaders.length} columns · Mapped ${mappedCount} to Shopify fields`;
+
+      renderTable();
+    }
+
+    // --- Render Mapping Controls ---
+    function renderMapping() {
+      const grid = document.getElementById('mappingGrid');
+      grid.innerHTML = '';
+
+      SHOPIFY_FIELDS.forEach(field => {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'p-2.5 rounded-xl bg-slate-50 border border-slate-200';
+
+        const labelRow = document.createElement('div');
+        labelRow.className = 'flex items-center justify-between gap-1 mb-1';
+        labelRow.innerHTML = `
+          <label class="text-xs font-semibold text-slate-800 truncate">${escapeHtml(field.label)}</label>
+          ${field.required ? '<span class="text-[10px] font-bold text-rose-600">REQ</span>' : '<span class="text-[10px] text-slate-400">opt</span>'}
+        `;
+
+        const select = document.createElement('select');
+        select.className = 'w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs text-slate-700 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none';
+        select.dataset.fieldKey = field.key;
+
+        const emptyOpt = document.createElement('option');
+        emptyOpt.value = '';
+        emptyOpt.textContent = field.key === 'handle' ? '— Auto-generate from Title —' : '— Leave blank —';
+        select.appendChild(emptyOpt);
+
+        state.rawHeaders.forEach(h => {
+          const opt = document.createElement('option');
+          opt.value = h;
+          opt.textContent = h;
+          if (state.mapping[field.key] === h) opt.selected = true;
+          select.appendChild(opt);
+        });
+
+        select.addEventListener('change', (e) => {
+          state.mapping[field.key] = e.target.value;
+          processData();
+        });
+
+        wrapper.appendChild(labelRow);
+        wrapper.appendChild(select);
+        grid.appendChild(wrapper);
+      });
+    }
+
+    // --- Render Preview Table ---
+    function renderTable() {
+      const thead = document.getElementById('tableHead');
+      const tbody = document.getElementById('tableBody');
+      const emptyEl = document.getElementById('emptyFilterState');
+
+      const displayFields = SHOPIFY_FIELDS.filter(f =>
+        ['handle', 'title', 'vendor', 'sku', 'price', 'qty', 'image', 'status', 'body'].includes(f.key)
+      );
+
+      thead.innerHTML = `
+        <tr>
+          <th class="py-2.5 px-3 font-semibold text-center w-10">#</th>
+          ${displayFields.map(f => `<th class="py-2.5 px-3 font-semibold whitespace-nowrap">${escapeHtml(f.label)}</th>`).join('')}
+        </tr>
+      `;
+
+      const query = state.search.toLowerCase().trim();
+      const filtered = state.processedRows.filter(row => {
+        if (state.filter === 'errors' && !row.hasError) return false;
+        if (state.filter === 'warnings' && !row.hasWarning) return false;
+        if (state.filter === 'clean' && !row.isClean) return false;
+        if (query) {
+          const hay = `${row.cleaned.title} ${row.cleaned.sku} ${row.cleaned.vendor} ${row.cleaned.handle}`.toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      });
+
+      tbody.innerHTML = '';
+      if (filtered.length === 0) {
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+      emptyEl.classList.add('hidden');
+
+      filtered.forEach(row => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/80 transition-colors';
+
+        const numTd = document.createElement('td');
+        numTd.className = 'py-2 px-3 text-center text-slate-400 font-mono text-[11px] align-top';
+        numTd.textContent = row.idx + 1;
+        tr.appendChild(numTd);
+
+        displayFields.forEach(f => {
+          const td = document.createElement('td');
+          const val = state.viewMode === 'cleaned' ? row.cleaned[f.key] : row.rawMapped[f.key];
+          const iss = row.issues[f.key];
+          const isFixed = state.viewMode === 'cleaned' && row.fixed[f.key];
+
+          let bg = '';
+          if (state.viewMode === 'cleaned') {
+            if (iss && iss.level === 'error') bg = 'bg-rose-50 text-rose-900 ring-1 ring-inset ring-rose-200';
+            else if (iss && iss.level === 'warning') bg = 'bg-amber-50 text-amber-900 ring-1 ring-inset ring-amber-200';
+            else if (isFixed) bg = 'bg-emerald-50/70 text-emerald-900';
+          }
+
+          td.className = `py-2 px-3 align-top max-w-[200px] ${bg} ${state.viewMode === 'cleaned' ? 'cursor-text' : 'text-slate-500'}`;
+          if (iss && state.viewMode === 'cleaned') {
+            td.title = iss.msg;
+          }
+
+          const content = document.createElement('div');
+          content.className = 'truncate font-medium';
+          if (val) {
+            content.textContent = val;
+          } else {
+            content.textContent = '—';
+            content.className += ' text-slate-300';
+          }
+          td.appendChild(content);
+
+          if (state.viewMode === 'cleaned' && iss) {
+            const badge = document.createElement('div');
+            badge.className = `text-[10px] mt-0.5 leading-tight font-normal ${iss.level === 'error' ? 'text-rose-600' : 'text-amber-700'}`;
+            badge.textContent = iss.msg;
+            td.appendChild(badge);
+          } else if (isFixed) {
+            const badge = document.createElement('div');
+            badge.className = 'text-[10px] mt-0.5 leading-tight text-emerald-700 font-normal';
+            badge.textContent = 'Auto-cleaned';
+            td.appendChild(badge);
+          }
+
+          // Inline editing in Cleaned mode
+          if (state.viewMode === 'cleaned') {
+            td.addEventListener('click', () => startInlineEdit(td, row.idx, f.key, row.cleaned[f.key]));
+          }
+
+          tr.appendChild(td);
+        });
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    function startInlineEdit(td, rowIdx, fieldKey, currentVal) {
+      if (td.querySelector('input')) return;
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.value = currentVal;
+      input.className = 'w-full px-1.5 py-1 text-xs rounded border border-emerald-500 bg-white text-slate-900 outline-none shadow-sm';
+      td.innerHTML = '';
+      td.appendChild(input);
+      input.focus();
+      input.select();
+
+      const commit = () => {
+        if (!state.manualOverrides[rowIdx]) state.manualOverrides[rowIdx] = {};
+        state.manualOverrides[rowIdx][fieldKey] = input.value;
+        processData();
+      };
+
+      input.addEventListener('blur', commit);
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          input.blur();
+        } else if (e.key === 'Escape') {
+          renderTable();
+        }
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // --- Load CSV Text into Workspace ---
+    function loadCsvText(text, fileName) {
+      const parsed = parseCSV(text);
+      if (parsed.headers.length === 0 || parsed.data.length === 0) {
+        showToast('Could not find valid rows in that CSV file.');
+        return;
+      }
+
+      const capped = parsed.data.slice(0, 100);
+      const wasCapped = parsed.data.length > 100;
+
+      state.fileName = fileName;
+      state.rawHeaders = parsed.headers;
+      state.rawRows = capped;
+      state.mapping = autoMapHeaders(parsed.headers);
+      state.manualOverrides = {};
+      state.filter = 'all';
+      state.search = '';
+      state.viewMode = 'cleaned';
+
+      document.getElementById('fileNameDisplay').textContent = fileName;
+      document.getElementById('rowCapBadge').textContent = wasCapped
+        ? `100 / ${parsed.data.length} rows (Free limit)`
+        : `${capped.length} rows`;
+
+      document.getElementById('uploadSection').classList.add('hidden');
+      document.getElementById('workspaceSection').classList.remove('hidden');
+      document.getElementById('resetTopBtn').classList.remove('hidden');
+      document.getElementById('searchInput').value = '';
+
+      updateFilterTabsUI();
+      updateViewModeUI();
+      renderMapping();
+      processData();
+      if (window.lucide) lucide.createIcons();
+
+      if (wasCapped) {
+        showToast(`Loaded first 100 of ${parsed.data.length} rows (Free tier limit).`);
+      } else {
+        showToast(`Loaded ${capped.length} products — auto-cleaned!`);
+      }
+    }
+
+    // --- Build Shopify Export String ---
+    function buildShopifyCsv() {
+      const headers = [
+        'Handle', 'Title', 'Body (HTML)', 'Vendor', 'Type', 'Tags',
+        'Published', 'Option1 Name', 'Option1 Value',
+        'Variant SKU', 'Variant Inventory Qty', 'Variant Price',
+        'Image Src', 'Status'
+      ];
+
+      const lines = [headers.map(escapeCsvCell).join(',')];
+
+      state.processedRows.forEach(row => {
+        const c = row.cleaned;
+        const statusVal = c.status || 'active';
+        const published = statusVal === 'active' ? 'TRUE' : 'FALSE';
+        const vals = [
+          c.handle || slugify(c.title),
+          c.title,
+          c.body,
+          c.vendor,
+          c.type,
+          c.tags,
+          published,
+          'Title',
+          'Default Title',
+          c.sku,
+          c.qty || '0',
+          c.price,
+          c.image,
+          statusVal
+        ];
+        lines.push(vals.map(escapeCsvCell).join(','));
+      });
+
+      return lines.join('\r\n');
+    }
+
+    function downloadShopifyCsv() {
+      const csv = buildShopifyCsv();
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const baseName = (state.fileName || 'products').replace(/\.csv$/i, '');
+      a.href = url;
+      a.download = `${baseName}-shopify-clean.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${state.processedRows.length} rows for Shopify!`);
+    }
+
+    function copyShopifyCsv() {
+      const csv = buildShopifyCsv();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(csv).then(() => {
+          showToast('Clean Shopify CSV copied to clipboard!');
+        }).catch(() => fallbackCopy(csv));
+      } else {
+        fallbackCopy(csv);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Clean Shopify CSV copied to clipboard!');
+      } catch (e) {
+        showToast('Copy failed — use Download Shopify CSV instead.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // --- Saved Mapping Templates (localStorage demo) ---
+    function loadTemplates() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveTemplates(list) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      } catch (e) {}
+    }
+
+    function renderSavedTemplates() {
+      const container = document.getElementById('savedTemplatesList');
+      const list = loadTemplates();
+      container.innerHTML = '';
+
+      if (list.length === 0) {
+        container.innerHTML = '<p class="text-xs text-slate-400 py-2">No saved templates yet. Save your current column mapping above.</p>';
+        return;
+      }
+
+      list.forEach((tpl, idx) => {
+        const div = document.createElement('div');
+        div.className = 'flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50';
+        div.innerHTML = `
+          <div class="min-w-0">
+            <p class="text-xs font-semibold text-slate-800 truncate">${escapeHtml(tpl.name)}</p>
+            <p class="text-[10px] text-slate-500">Markup ${tpl.markup || 1}× ${tpl.round99 ? '· .99' : ''}</p>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" class="apply-tpl px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-600 text-white hover:bg-emerald-700" data-idx="${idx}">Apply</button>
+            <button type="button" class="delete-tpl px-2 py-1 rounded-lg text-[11px] text-slate-500 hover:text-rose-600 hover:bg-rose-50" data-idx="${idx}">✕</button>
+          </div>
+        `;
+        container.appendChild(div);
+      });
+
+      container.querySelectorAll('.apply-tpl').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tpl = list[Number(btn.dataset.idx)];
+          if (!tpl) return;
+          if (state.rawRows.length === 0) {
+            showToast('Load a CSV file first to apply a template.');
+            return;
+          }
+          state.mapping = { ...tpl.mapping };
+          document.getElementById('markupMultiplier').value = tpl.markup || 1;
+          document.getElementById('optRound99').checked = !!tpl.round99;
+          renderMapping();
+          processData();
+          closeProModal();
+          showToast(`Applied template "${tpl.name}"`);
+        });
+      });
+
+      container.querySelectorAll('.delete-tpl').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const updated = loadTemplates().filter((_, i) => i !== Number(btn.dataset.idx));
+          saveTemplates(updated);
+          renderSavedTemplates();
+        });
+      });
+    }
+
+    function openProModal() {
+      renderSavedTemplates();
+      document.getElementById('proModal').classList.remove('hidden');
+    }
+
+    function closeProModal() {
+      document.getElementById('proModal').classList.add('hidden');
+    }
+
+    // --- UI Helpers ---
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toastMessage').textContent = msg;
+      el.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    function updateFilterTabsUI() {
+      document.querySelectorAll('.filter-tab').forEach(btn => {
+        const active = btn.dataset.filter === state.filter;
+        btn.className = active
+          ? 'filter-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white transition-colors'
+          : 'filter-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors';
+      });
+    }
+
+    function updateViewModeUI() {
+      const cBtn = document.getElementById('viewCleanedBtn');
+      const rBtn = document.getElementById('viewRawBtn');
+      if (state.viewMode === 'cleaned') {
+        cBtn.className = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-sm';
+        rBtn.className = 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900';
+      } else {
+        rBtn.className = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-sm';
+        cBtn.className = 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900';
+      }
+    }
+
+    // --- Event Listeners ---
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+
+    document.getElementById('browseBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      fileInput.click();
+    });
+
+    dropZone.addEventListener('click', () => fileInput.click());
+
+    document.getElementById('loadSampleBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      loadCsvText(SAMPLE_CSV, 'messy-supplier-catalog.csv');
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => loadCsvText(ev.target.result, file.name);
+      reader.readAsText(file);
+      fileInput.value = '';
+    });
+
+    ['dragenter', 'dragover'].forEach(evt => {
+      dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropZone.classList.add('drop-active');
+      });
+    });
+
+    ['dragleave', 'drop'].forEach(evt => {
+      dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('drop-active');
+      });
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+      const file = e.dataTransfer.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => loadCsvText(ev.target.result, file.name);
+      reader.readAsText(file);
+    });
+
+    document.getElementById('resetTopBtn').addEventListener('click', () => {
+      document.getElementById('workspaceSection').classList.add('hidden');
+      document.getElementById('uploadSection').classList.remove('hidden');
+      document.getElementById('resetTopBtn').classList.add('hidden');
+    });
+
+    ['optTrim', 'optHandle', 'optPrice', 'optHtml', 'optTitleCase', 'optRound99'].forEach(id => {
+      document.getElementById(id).addEventListener('change', processData);
+    });
+
+    document.getElementById('markupMultiplier').addEventListener('input', processData);
+
+    document.querySelectorAll('.markup-preset').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('markupMultiplier').value = btn.dataset.markup;
+        processData();
+      });
+    });
+
+    document.querySelectorAll('.filter-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.filter = btn.dataset.filter;
+        updateFilterTabsUI();
+        renderTable();
+      });
+    });
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      state.search = e.target.value;
+      renderTable();
+    });
+
+    document.getElementById('viewCleanedBtn').addEventListener('click', () => {
+      state.viewMode = 'cleaned';
+      updateViewModeUI();
+      renderTable();
+    });
+
+    document.getElementById('viewRawBtn').addEventListener('click', () => {
+      state.viewMode = 'raw';
+      updateViewModeUI();
+      renderTable();
+    });
+
+    document.getElementById('exportCsvBtn').addEventListener('click', downloadShopifyCsv);
+    document.getElementById('copyCsvBtn').addEventListener('click', copyShopifyCsv);
+
+    document.getElementById('openTemplatesBtn').addEventListener('click', openProModal);
+    document.getElementById('saveTemplateBtn').addEventListener('click', openProModal);
+    document.getElementById('closeModalBtn').addEventListener('click', closeProModal);
+    document.getElementById('proModal').addEventListener('click', (e) => {
+      if (e.target.id === 'proModal') closeProModal();
+    });
+
+    document.getElementById('confirmSaveTemplateBtn').addEventListener('click', () => {
+      const name = document.getElementById('templateNameInput').value.trim();
+      if (!name) {
+        showToast('Enter a template name first.');
+        return;
+      }
+      if (state.rawRows.length === 0) {
+        showToast('Load a CSV file before saving a mapping.');
+        return;
+      }
+      const list = loadTemplates();
+      list.unshift({
+        name,
+        mapping: { ...state.mapping },
+        markup: parseFloat(document.getElementById('markupMultiplier').value) || 1,
+        round99: document.getElementById('optRound99').checked
+      });
+      saveTemplates(list.slice(0, 20));
+      document.getElementById('templateNameInput').value = '';
+      renderSavedTemplates();
+      showToast(`Saved template "${name}"!`);
+    });
+
+    // --- Feedback Modal ---
+    const feedbackModal = document.getElementById('feedbackModal');
+    const closeFeedback = () => feedbackModal.classList.add('hidden');
+
+    document.getElementById('openFeedbackBtn').addEventListener('click', () => {
+      feedbackModal.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    });
+    document.getElementById('closeFeedbackBtn').addEventListener('click', closeFeedback);
+    feedbackModal.addEventListener('click', (e) => {
+      if (e.target.id === 'feedbackModal') closeFeedback();
+    });
+
+    function buildFeedbackText() {
+      const topic = document.getElementById('feedbackType').value;
+      const msg = document.getElementById('feedbackMessage').value.trim();
+      return { topic, msg, full: `[SheetTidy - ${topic}] ${msg}` };
+    }
+
+    document.getElementById('sendFeedbackEmailBtn').addEventListener('click', () => {
+      const { topic, msg } = buildFeedbackText();
+      if (!msg) {
+        showToast('Please write a short message first.');
+        return;
+      }
+      const subject = encodeURIComponent(`SheetTidy Feedback: ${topic}`);
+      const body = encodeURIComponent(msg);
+      const a = document.createElement('a');
+      a.href = `mailto:danilaish2007@gmail.com?subject=${subject}&body=${body}`;
+      a.click();
+      closeFeedback();
+      showToast('Opening your email app...');
+    });
+
+    document.getElementById('copyFeedbackBtn').addEventListener('click', () => {
+      const { msg, full } = buildFeedbackText();
+      if (!msg) {
+        showToast('Please write a short message first.');
+        return;
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(full).then(() => showToast('Feedback copied to clipboard!')).catch(() => fallbackCopy(full));
+      } else {
+        fallbackCopy(full);
+      }
+      closeFeedback();
+    });
+
+    window.addEventListener('load', () => {
+      if (window.lucide) lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
